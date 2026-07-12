@@ -1,0 +1,71 @@
+title: Suspicious PowerShell Execution
+id: a1234567-89ab-cdef-0123-456789abcdef
+status: experimental
+description: Detects suspicious PowerShell execution patterns commonly used in attacks
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://example.com/powershell-attacks
+author: Security Team
+date: 2024/01/15
+modified: 2024/01/20
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command_and_control
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_suspicious_cmd:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains:
+            - 'Invoke-Expression'
+            - 'IEX'
+            - 'Invoke-WebRequest'
+            - 'IWR'
+            - 'Invoke-RestMethod'
+            - 'Invoke-Command'
+            - 'New-Object Net.WebClient'
+            - 'DownloadString'
+            - 'DownloadFile'
+            - 'Start-BitsTransfer'
+    
+    selection_encoded_cmd:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains:
+            - '-enc'
+            - '-EncodedCommand'
+            - '-e '
+            - 'FromBase64String'
+    
+    selection_download:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains:
+            - 'wget'
+            - 'curl'
+            - 'Invoke-WebRequest'
+            - 'IWR'
+            - 'Net.WebClient'
+    
+    selection_bypass:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains:
+            - '-ExecutionPolicy Bypass'
+            - '-ep bypass'
+            - '-exec bypass'
+            - 'Set-ExecutionPolicy'
+    
+    condition: selection_suspicious_cmd or selection_encoded_cmd or selection_download or selection_bypass
+falsepositives:
+    - Legitimate PowerShell scripts
+    - Administrative tools
+    - Software installations
+level: high

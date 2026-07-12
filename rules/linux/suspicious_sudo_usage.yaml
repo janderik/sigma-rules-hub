@@ -1,0 +1,51 @@
+title: Suspicious Sudo Usage
+id: b2345678-9abc-def0-1234-56789abcdef0
+status: experimental
+description: Detects suspicious sudo usage patterns that may indicate privilege escalation
+references:
+    - https://attack.mitre.org/techniques/T1548/003/
+    - https://example.com/sudo-attacks
+author: Security Team
+date: 2024/01/15
+modified: 2024/01/20
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection_sudo:
+        syslog_message|contains: 'sudo'
+        syslog_message|contains:
+            - 'COMMAND='
+    
+    selection_suspicious_cmd:
+        syslog_message|contains: 'sudo'
+        syslog_message|contains:
+            - 'su '
+            - 'su -'
+            - '/bin/bash'
+            - '/bin/sh'
+            - '/bin/dash'
+            - 'passwd'
+            - 'shadow'
+            - '/etc/sudoers'
+            - 'visudo'
+            - 'useradd'
+            - 'usermod'
+            - 'groupadd'
+    
+    selection_wheel:
+        syslog_message|contains: 'sudo'
+        syslog_message|contains:
+            - 'wheel'
+            - 'admin'
+            - 'sudo'
+    
+    condition: selection_sudo and (selection_suspicious_cmd or selection_wheel)
+falsepositives:
+    - Legitimate administrative tasks
+    - System maintenance
+    - User management activities
+level: medium
